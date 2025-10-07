@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta
+      name="description"
+      content="Niche - Find Your Perfect Community Events"
+    />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <title>Niche - Find Your Perfect Community</title>
+    <script>
+      // Ultra-early editor state protection - runs before any libraries load
+      (function() {
+        // Monkey patch method to be null-safe
+        function hardenEditorGetter() {
+          try {
+            if (window.n && window.n.A && window.n.A.getInstance) {
+              const instance = window.n.A.getInstance();
+              if (instance && instance.getCurrentActiveEditorState) {
+                const original = instance.getCurrentActiveEditorState.bind(instance);
+                instance.getCurrentActiveEditorState = function() {
+                  try {
+                    const result = original();
+                    return result || null;
+                  } catch (e) {
+                    console.warn('Editor state access blocked:', e.message);
+                    return null;
+                  }
+                };
+              }
+            }
+          } catch (e) {
+            // Silent fail
+          }
+        }
+
+        // Global error prevention
+        window.addEventListener('error', function(e) {
+          if (e.message && e.message.includes('getCurrentActiveEditorState')) {
+            e.preventDefault();
+            e.stopPropagation();
+            console.warn('Blocked editor state error at window level:', e.message);
+            return false;
+          }
+        });
+
+        // Try to harden immediately and also on various load events
+        hardenEditorGetter();
+        document.addEventListener('DOMContentLoaded', hardenEditorGetter);
+        window.addEventListener('load', hardenEditorGetter);
+        
+        // Periodic check for late-loading editor libraries
+        var attempts = 0;
+        var checkInterval = setInterval(function() {
+          hardenEditorGetter();
+          attempts++;
+          if (attempts > 10) {
+            clearInterval(checkInterval);
+          }
+        }, 200);
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
