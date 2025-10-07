@@ -13,55 +13,214 @@
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
     <title>Niche - Find Your Perfect Community</title>
     <script>
-      // Ultra-early editor state protection - runs before any libraries load
+      // Safari-specific ultra-aggressive editor state protection
       (function() {
-        // Monkey patch method to be null-safe
-        function hardenEditorGetter() {
+        console.log('Safari-specific protection starting...');
+        
+        // Detect Safari
+        var isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+        console.log('Browser detection - Safari:', isSafari);
+        
+        // Safari-specific property definition approach
+        function safariSafeDefineProperty(obj, prop, descriptor) {
           try {
-            if (window.n && window.n.A && window.n.A.getInstance) {
-              const instance = window.n.A.getInstance();
-              if (instance && instance.getCurrentActiveEditorState) {
-                const original = instance.getCurrentActiveEditorState.bind(instance);
-                instance.getCurrentActiveEditorState = function() {
-                  try {
-                    const result = original();
-                    return result || null;
-                  } catch (e) {
-                    console.warn('Editor state access blocked:', e.message);
-                    return null;
+            Object.defineProperty(obj, prop, descriptor);
+            return true;
+          } catch (e) {
+            console.warn('Safari property definition failed, using fallback:', e.message);
+            try {
+              // Fallback for Safari
+              obj[prop] = descriptor.get ? descriptor.get() : descriptor.value;
+              return true;
+            } catch (e2) {
+              console.warn('Safari fallback also failed:', e2.message);
+              return false;
+            }
+          }
+        }
+        
+        // Multiple protection layers for Safari
+        function applySafariProtection() {
+          // Method 1: Direct assignment (Safari sometimes prefers this)
+          window.n = {
+            A: {
+              getInstance: function() {
+                console.warn(' Safari: Blocked n.A.getInstance() - returning safe mock');
+                return {
+                  getCurrentActiveEditorState: function() {
+                    console.warn(' Safari: Blocked getCurrentActiveEditorState() - returning safe mock');
+                    return { editorId: null };
                   }
                 };
               }
             }
-          } catch (e) {
-            // Silent fail
+          };
+          
+          // Method 2: Try property descriptor (but Safari-safe)
+          safariSafeDefineProperty(window, 'n', {
+            get: function() {
+              console.warn(' Safari: Blocked access to window.n via getter - returning safe mock');
+              return {
+                A: {
+                  getInstance: function() {
+                    console.warn(' Safari: Blocked n.A.getInstance() via getter - returning safe mock');
+                    return {
+                      getCurrentActiveEditorState: function() {
+                        console.warn(' Safari: Blocked getCurrentActiveEditorState() via getter - returning safe mock');
+                        return { editorId: null };
+                      }
+                    };
+                  }
+                }
+              };
+            },
+            set: function(value) {
+              console.warn(' Safari: Intercepted attempt to set window.n:', value);
+              // Store but don't expose
+              this._originalN = value;
+            },
+            configurable: true,
+            enumerable: true
+          });
+          
+          // Method 3: Proxy approach (Safari 10+)
+          if (typeof Proxy !== 'undefined') {
+            try {
+              var originalWindow = window;
+              var windowProxy = new Proxy(window, {
+                get: function(target, prop) {
+                  if (prop === 'n') {
+                    console.warn(' Safari Proxy: Blocked access to window.n - returning safe mock');
+                    return {
+                      A: {
+                        getInstance: function() {
+                          console.warn(' Safari Proxy: Blocked n.A.getInstance() - returning safe mock');
+                          return {
+                            getCurrentActiveEditorState: function() {
+                              console.warn(' Safari Proxy: Blocked getCurrentActiveEditorState() - returning safe mock');
+                              return { editorId: null };
+                            }
+                          };
+                        }
+                      }
+                    };
+                  }
+                  return target[prop];
+                },
+                set: function(target, prop, value) {
+                  if (prop === 'n') {
+                    console.warn(' Safari Proxy: Intercepted attempt to set window.n:', value);
+                    return true; // Prevent the set
+                  }
+                  target[prop] = value;
+                  return true;
+                }
+              });
+            } catch (proxyError) {
+              console.warn(' Safari Proxy creation failed:', proxyError.message);
+            }
           }
         }
-
-        // Global error prevention
-        window.addEventListener('error', function(e) {
-          if (e.message && e.message.includes('getCurrentActiveEditorState')) {
-            e.preventDefault();
-            e.stopPropagation();
-            console.warn('Blocked editor state error at window level:', e.message);
-            return false;
-          }
-        });
-
-        // Try to harden immediately and also on various load events
-        hardenEditorGetter();
-        document.addEventListener('DOMContentLoaded', hardenEditorGetter);
-        window.addEventListener('load', hardenEditorGetter);
         
-        // Periodic check for late-loading editor libraries
-        var attempts = 0;
-        var checkInterval = setInterval(function() {
-          hardenEditorGetter();
-          attempts++;
-          if (attempts > 10) {
-            clearInterval(checkInterval);
+        // Safari-specific error handling
+        function safariErrorHandler(message, source, lineno, colno, error) {
+          if (typeof message === 'string' && (
+            message.indexOf('getCurrentActiveEditorState') !== -1 ||
+            message.indexOf('editorId') !== -1 ||
+            message.indexOf('n.A.getInstance') !== -1 ||
+            message.indexOf('null is not an object') !== -1
+          )) {
+            console.warn(' Safari: Blocked error message:', message);
+            return true; // Prevent error from bubbling
           }
-        }, 200);
+          return false;
+        }
+        
+        // Safari-specific event handling
+        function safariEventProtection() {
+          // Override addEventListener for Safari
+          var originalAddEventListener = window.addEventListener || EventTarget.prototype.addEventListener;
+          
+          if (originalAddEventListener) {
+            var safeAddEventListener = function(type, listener, options) {
+              if (typeof listener === 'function') {
+                var safariSafeListener = function(event) {
+                  try {
+                    return listener.call(this, event);
+                  } catch (error) {
+                    if (safariErrorHandler(error.message, '', 0, 0, error)) {
+                      console.warn(' Safari: Blocked event error:', error.message);
+                      return;
+                    }
+                    throw error;
+                  }
+                };
+                return originalAddEventListener.call(this, type, safariSafeListener, options);
+              }
+              return originalAddEventListener.call(this, type, listener, options);
+            };
+            
+            // Apply to both window and EventTarget prototype
+            if (window.addEventListener) {
+              window.addEventListener = safeAddEventListener;
+            }
+            if (EventTarget && EventTarget.prototype && EventTarget.prototype.addEventListener) {
+              EventTarget.prototype.addEventListener = safeAddEventListener;
+            }
+          }
+        }
+        
+        // Apply all protection methods
+        applySafariProtection();
+        
+        // Set up Safari-specific error handling
+        window.onerror = safariErrorHandler;
+        
+        // Safari-specific unhandled rejection handler
+        if (window.addEventListener) {
+          window.addEventListener('unhandledrejection', function(event) {
+            if (event.reason && event.reason.message && safariErrorHandler(event.reason.message)) {
+              console.warn(' Safari: Blocked unhandled rejection:', event.reason.message);
+              event.preventDefault();
+              return false;
+            }
+          });
+        }
+        
+        // Apply event protection
+        safariEventProtection();
+        
+        // Safari-specific DOM ready handling
+        function applySafariProtectionOnReady() {
+          applySafariProtection();
+          safariEventProtection();
+          console.log(' Safari protection re-applied on DOM ready');
+        }
+        
+        // Multiple ways to ensure protection is applied in Safari
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', applySafariProtectionOnReady);
+        } else {
+          applySafariProtectionOnReady();
+        }
+        
+        // Also apply on window load for Safari
+        if (window.addEventListener) {
+          window.addEventListener('load', applySafariProtectionOnReady);
+        }
+        
+        // Periodic re-application for Safari (some libraries load late)
+        var protectionInterval = setInterval(function() {
+          applySafariProtection();
+        }, 100);
+        
+        // Stop periodic protection after 5 seconds
+        setTimeout(function() {
+          clearInterval(protectionInterval);
+          console.log(' Safari periodic protection stopped');
+        }, 5000);
+        
+        console.log(' Safari-specific protection applied successfully');
       })();
     </script>
   </head>

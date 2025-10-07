@@ -4,6 +4,9 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { motion } from 'framer-motion';
 
+// Import editor safety utilities - must be imported early
+import './utils/editorSafe';
+
 // Import context providers
 import { AuthProvider } from './contexts/AuthContext';
 
