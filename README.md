@@ -1,214 +1,151 @@
-# Niche - AI-Powered Event Discovery Platform
+# Niche
 
-[![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=for-the-badge&logo=react&logoColor=white)](https://reactjs.org/)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Python](https://img.shields.io/badge/Python-3.13-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-6.0+-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://mongodb.com/)
-[![Flask](https://img.shields.io/badge/Flask-2.0+-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+Niche is a full-stack event discovery platform for smaller, interest-driven community gatherings. Users can find local events, create and manage their own events, save activities for later, join groups, connect with people who share their interests, and review engagement analytics.
 
-> **A full-stack web application that connects people with niche community events through AI-powered recommendations and intelligent matching algorithms.**
+![Niche event discovery page with search, location filters, and recommendations](docs/screenshots/event-discovery.png)
 
-## 🎯 Project Vision
+## Why I built it
 
-Niche solves the problem of discovering small, specialized community events that match individual interests. The platform focuses on intimate gatherings (15-50 people) that foster meaningful connections around shared passions, using machine learning to recommend events based on user preferences and behavior.
+Large event directories are useful for concerts and conferences, but they often bury the workshops, meetups, and small-group activities that help people form closer communities. Niche focuses the discovery experience on specialized interests, location, and group size.
 
-## 🏗️ Technical Architecture
+## Engineering highlights
 
-### Frontend Stack
-- **React 19.2** with modern hooks and functional components
-- **Material-UI** for component library and responsive design
-- **Context API** for state management
-- **React Router** for client-side routing
-- **Responsive Design** with mobile-first approach
+- Built a React and Material UI client with event discovery, authentication, profiles, event creation, and analytics pages
+- Designed an Express API covering authentication, events, users, categories, recommendations, and analytics
+- Modeled users and events with Mongoose schemas, validation rules, indexes, and reusable model methods
+- Added text, category, date, and geospatial filters for event search
+- Implemented recommendation scoring with shared interests, location, event similarity, and a custom niche score
+- Added join, leave, save, and unsave workflows with authenticated ownership checks
+- Secured the API with JWT authentication, bcrypt hashing, Helmet, rate limits, CORS configuration, and centralized error handling
+- Built community features for user search, similar profiles, connections, and activity statistics
 
-### Backend Stack
-- **Flask (Python)** RESTful API server
-- **Node.js/Express** secondary API layer
-- **MongoDB** with Mongoose ODM
-- **JWT Authentication** with secure token management
-- **BCrypt** password hashing
+## Product experience
 
-### Key Features Implemented
-- **User Authentication System** - Registration, login, profile management
-- **Event Management** - Create, edit, delete, and browse events
-- **AI Recommendation Engine** - Personalized event suggestions
-- **Geospatial Search** - Location-based event discovery
-- **Analytics Dashboard** - User engagement metrics and insights
-- **Responsive UI** - Optimized for desktop and mobile devices
+| Area | Capabilities |
+| --- | --- |
+| Discovery | Search by text, category, date, location, and proximity |
+| Recommendations | Rank events using interests, location, similarity, and niche score |
+| Event management | Create events, review details, join or leave, and save for later |
+| Profiles | Update a profile and review created, attended, and saved events |
+| Community | Find similar users, send connections, and browse a connection list |
+| Analytics | Review global, engagement, community, and event-level metrics |
 
-## 🧠 AI & Algorithm Development
+## Recommendation approach
 
-### Niche Score Algorithm
-Developed a proprietary scoring system that evaluates events based on:
-```python
-def calculate_niche_score(event_data):
-    score = 50  # Base score
-    
-    # Group size factor (40% weight)
-    if event_data['max_attendees'] <= 8:
-        score += 30
-    elif event_data['max_attendees'] <= 15:
-        score += 20
-    elif event_data['max_attendees'] <= 25:
-        score += 10
-    
-    # Category rarity factor (30% weight)
-    rarity_scores = {
-        'miniature-painting': 35,
-        'fermentation': 32,
-        'urban-sketching': 28,
-        'mushroom-foraging': 30
-    }
-    score += rarity_scores.get(event_data['category'], 15)
-    
-    return min(score, 100)
+Niche uses explainable application-level scoring rather than a trained machine learning model. Event routes combine:
+
+- Interest overlap between the user and event categories
+- Geographic proximity through MongoDB geospatial queries
+- Event similarity and popularity signals
+- A niche score based on group size and category specificity
+
+This keeps the recommendation behavior deterministic and easy to inspect while still giving each user a more relevant discovery feed.
+
+## Architecture
+
+```text
+React client
+  |
+  +--> Authentication and profile state
+  +--> Event search, creation, and analytics views
+  |
+  v
+Node.js and Express API
+  |
+  +--> JWT authorization
+  +--> Recommendation and search logic
+  +--> Validation and security middleware
+  |
+  v
+MongoDB
 ```
 
-### Recommendation System
-Implemented collaborative filtering and content-based filtering to suggest relevant events:
-- **User Interest Matching** - Analyzes user preferences and behavior
-- **Location Proximity** - Considers geographical convenience
-- **Social Network Analysis** - Recommends based on community connections
+## Technology stack
 
-## 📊 Database Design
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, Material UI, React Router, Framer Motion, Recharts |
+| Backend | Node.js, Express |
+| Data | MongoDB, Mongoose |
+| Authentication | JSON Web Tokens, bcrypt |
+| Security | Helmet, Express Rate Limit, CORS, Express Validator |
+| Testing | Jest, Supertest, React Testing Library |
 
-### MongoDB Schema Architecture
-```javascript
-// User Schema
-{
-  name: String,
-  email: String,
-  location: {
-    city: String,
-    coordinates: { lat: Number, lng: Number }
-  },
-  interests: [String],
-  analytics: {
-    eventsAttended: Number,
-    eventsCreated: Number,
-    communityImpactScore: Number
-  }
-}
-
-// Event Schema
-{
-  title: String,
-  description: String,
-  category: String,
-  location: { venue: String, coordinates: GeoJSON },
-  dateTime: { start: Date, end: Date },
-  maxAttendees: Number,
-  nicheScore: Number,
-  attendees: [ObjectId]
-}
-```
-
-## 🚀 Getting Started
+## Run locally
 
 ### Prerequisites
-- Node.js 18+
-- Python 3.13+
-- MongoDB 6.0+
 
-### Installation
+- Node.js 18 or newer
+- MongoDB 6 or newer
+
+### Configure the backend
+
+Create `backend/.env`:
+
+```env
+MONGODB_URI=mongodb://127.0.0.1:27017/niche
+JWT_SECRET=replace_with_a_long_random_value
+PORT=5000
+CLIENT_URL=http://localhost:3000
+```
+
+### Start the API
+
 ```bash
-# Clone the repository
-git clone https://github.com/arjunbojja/niche-project.git
-cd niche-project
+cd backend
+npm install
+npm run dev
+```
 
-# Install frontend dependencies
+### Start the frontend
+
+In a second terminal:
+
+```bash
 cd frontend
 npm install
-
-# Install backend dependencies
-cd ../backend
-npm install
-pip install -r requirements.txt
-
-# Start development servers
-npm run dev          # Frontend (React)
-python run.py        # Backend (Flask)
-node server.js       # Node.js API layer
+npm start
 ```
 
-### Environment Setup
-```env
-# Frontend (.env)
-REACT_APP_API_URL=http://localhost:5000
+Open [http://localhost:3000](http://localhost:3000).
 
-# Backend (.env)
-MONGODB_URI=mongodb://localhost:27017/niche
-JWT_SECRET=your_jwt_secret
-FLASK_ENV=development
-```
-
-## 🎨 UI/UX Highlights
-
-- **Modern Design System** - Custom Material-UI theming with glassmorphism effects
-- **Interactive Components** - Smooth animations and micro-interactions
-- **Data Visualization** - Charts and analytics with Recharts integration
-- **Accessibility** - WCAG 2.1 compliant with keyboard navigation support
-- **Progressive Web App** - Offline capabilities and mobile optimization
-
-## 📈 Technical Achievements
-
-### Performance Optimizations
-- **Code Splitting** - Route-based lazy loading for faster initial load
-- **Database Indexing** - Optimized MongoDB queries with compound indexes
-- **Caching Strategy** - Implemented client-side and server-side caching
-- **Bundle Optimization** - Webpack analysis and dependency optimization
-
-### Security Implementation
-- **Authentication** - JWT tokens with secure expiration handling
-- **Data Validation** - Input sanitization and schema validation
-- **CORS Configuration** - Secure cross-origin resource sharing
-- **Environment Security** - Sensitive data protection with environment variables
-
-## 🧪 Testing & Quality Assurance
+## Useful commands
 
 ```bash
-# Frontend Testing
-npm test                 # Jest and React Testing Library
-npm run test:coverage    # Generate coverage reports
+# Backend
+npm run test
+npm run lint
+npm run seed
 
-# Backend Testing
-python -m pytest        # Python unit tests
-npm run test:api        # API endpoint testing
+# Frontend
+npm test
+npm run build
 ```
 
-## 📊 Analytics & Metrics
+Run each command from its corresponding `backend` or `frontend` directory.
 
-Built comprehensive analytics system tracking:
-- **User Engagement** - Session duration, page views, interaction rates
-- **Event Performance** - Attendance rates, popularity metrics
-- **Algorithm Effectiveness** - Recommendation accuracy and user satisfaction
-- **Community Growth** - User acquisition and retention analytics
+## API areas
 
-## 🏆 Project Highlights
+```text
+/api/auth         Register, login, refresh, logout, and current user
+/api/events       Search, recommendations, event CRUD, join, and save
+/api/users        Profiles, connections, similar users, and statistics
+/api/categories   Category discovery, trends, and recommendations
+/api/analytics    Platform, community, engagement, and event analytics
+```
 
-- **Full-Stack Development** - Complete end-to-end application development
-- **AI/ML Integration** - Custom algorithms for personalized recommendations
-- **Scalable Architecture** - Modular design supporting future enhancements
-- **Modern Tech Stack** - Latest versions of React, Python, and MongoDB
-- **Performance Focus** - Optimized for speed and user experience
-- **Security-First** - Implemented industry-standard security practices
+## Repository layout
 
-## 🚀 Future Enhancements
+```text
+backend/
+  models/         User and event data models
+  routes/         API routes and recommendation logic
+  middleware/     Authentication, validation, and error handling
+  scripts/        Seed and backup utilities
 
-- **Machine Learning** - TensorFlow integration for advanced recommendations
-- **Real-time Features** - WebSocket implementation for live updates
-- **Mobile Application** - React Native cross-platform development
-- **Payment Integration** - Stripe API for event monetization
-- **Advanced Analytics** - Predictive modeling and trend analysis
-
-## 👨‍💻 Developer
-
-**Arjun Bojja**  
-Information Science Student | University of Maryland, College Park  
-Specializing in Full-Stack Development, AI/ML, and Data Analytics
-
-[Portfolio](http://arjun-bojja-portfolio.web.app) | [LinkedIn](https://www.linkedin.com/in/arjun-bojja/) | [GitHub](https://github.com/arjunbojja1)
-
----
-
-*Built with modern web technologies and AI-driven algorithms to create meaningful community connections.*
+frontend/
+  src/components/ Shared interface components
+  src/contexts/   Authentication state
+  src/pages/      Discovery, event, profile, and analytics pages
+  src/services/   API clients
+```
